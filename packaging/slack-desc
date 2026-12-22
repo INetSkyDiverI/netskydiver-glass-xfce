@@ -1,0 +1,12 @@
+                       |-----handy-ruler------------------------------------------------------|
+netskydiver-glass-xfce: netskydiver-glass-xfce (XFCE glass theme)
+netskydiver-glass-xfce:
+netskydiver-glass-xfce: Blue glass panels and menus, custom icons, panoramic wallpapers,
+netskydiver-glass-xfce: fonts and an optional portable two-panel layout for XFCE.
+netskydiver-glass-xfce:
+netskydiver-glass-xfce: Requires XFCE, GTK3, Python 3, PyGObject, Pillow and fontconfig.
+netskydiver-glass-xfce:
+netskydiver-glass-xfce: Author: NetSkyDiver
+netskydiver-glass-xfce: License: MIT (theme code), OFL-1.1 (fonts)
+netskydiver-glass-xfce:
+netskydiver-glass-xfce:

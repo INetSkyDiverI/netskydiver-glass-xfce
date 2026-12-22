@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+PRGNAM=netskydiver-glass-xfce
+VERSION=1.1.0
+BUILD=1
+TMP=${TMP:-/tmp}
+OUTPUT=${OUTPUT:-/tmp}
+builddir=$(mktemp -d "$TMP/netskydiver-glass-xfce.XXXXXX")
+trap 'rm -rf "$builddir"' EXIT
+mkdir -p "$builddir/pkg" "$OUTPUT"
+tar -xf "$PRGNAM-$VERSION.tar.gz" -C "$builddir"
+bash "$builddir/$PRGNAM-$VERSION/packaging/stage.sh" "$builddir/pkg"
+install -Dm644 "$builddir/$PRGNAM-$VERSION/packaging/slack-desc" "$builddir/pkg/install/slack-desc"
+cd "$builddir/pkg"
+chown -R root:root .
+/sbin/makepkg -l y -c n "$OUTPUT/$PRGNAM-$VERSION-noarch-${BUILD}_netsky.txz"

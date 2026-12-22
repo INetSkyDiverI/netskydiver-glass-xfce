@@ -1,0 +1,180 @@
+/* Pannelli XFCE: vetro blu fumé e pulsanti in rilievo. */
+window#XfcePanelWindow,
+window.xfce4-panel {
+    animation: glass-panel-color 12s ease-in-out infinite alternate;
+    background-color: transparent;
+    background-image: linear-gradient(to bottom,
+        rgba(126, 173, 206, 0.88) 0%,
+        rgba(55, 88, 123, 0.91) 12%,
+        rgba(37, 61, 93, 0.89) 48%,
+        rgba(17, 34, 57, 0.94) 50%,
+        rgba(11, 23, 40, 0.96) 100%);
+    border: 1px solid rgba(148, 191, 224, 0.85);
+    border-radius: 6px;
+    box-shadow: inset 0 1px 0 rgba(245, 251, 255, 0.55),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+    color: #f0f7ff;
+}
+
+.xfce4-panel button {
+    min-height: 0;
+    min-width: 0;
+    margin: 2px 1px;
+    padding: 1px 5px;
+    border: 1px solid rgba(152, 192, 222, 0.58);
+    border-bottom-color: #091528;
+    border-radius: 5px;
+    background-color: transparent;
+    background-image: linear-gradient(to bottom,
+        rgba(173, 208, 235, 0.42), rgba(90, 132, 174, 0.30) 48%,
+        rgba(21, 41, 66, 0.44) 50%, rgba(12, 27, 47, 0.58));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.38),
+                0 1px 2px rgba(0, 0, 0, 0.55);
+    color: #f0f7ff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+}
+
+.xfce4-panel button:hover {
+    background-image: linear-gradient(to bottom, #b4e1f8, #679ec8 46%, #376895 50%, #23476e);
+    border-color: #b7e5ff;
+    box-shadow: inset 0 1px 0 #f1fbff, inset 0 -1px 0 #5689b7,
+                0 1px 3px rgba(0, 0, 0, 0.7);
+    color: #ffffff;
+}
+
+.xfce4-panel button:checked,
+.xfce4-panel button:active {
+    background-image: linear-gradient(to bottom, #142a43, #214a73 48%, #2f679d 52%, #4887b4);
+    border-color: #91c9ef;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.70),
+                inset 0 -2px 0 #91d7ff;
+    color: #ffffff;
+}
+
+.xfce4-panel #applicationmenu-button {
+    padding: 1px 9px;
+    font-weight: bold;
+    border-radius: 5px;
+}
+
+.xfce4-panel .tasklist button {
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+.xfce4-panel #pager-4 button {
+    min-width: 18px;
+    padding: 1px 4px;
+}
+
+.xfce4-panel #clock-12 button {
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+/* Menu GTK a cascata: vetro fumé, bordo luminoso e selezione in rilievo. */
+menu {
+    animation: glass-menu-color 12s ease-in-out infinite alternate;
+    background-color: transparent;
+    background-image: linear-gradient(to bottom,
+        rgba(88, 130, 170, 0.94),
+        rgba(33, 59, 88, 0.92) 12%,
+        rgba(20, 39, 62, 0.94) 55%,
+        rgba(11, 25, 44, 0.97) 100%);
+    color: #f1f7ff;
+    border: 1px solid #8aacca;
+    border-radius: 7px;
+    padding: 5px;
+    box-shadow: inset 0 1px 0 rgba(243, 251, 255, 0.66),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+}
+
+menu menuitem {
+    min-height: 22px;
+    padding: 4px 9px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: #f1f7ff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.75);
+}
+
+menu menuitem:hover,
+menu menuitem:selected {
+    background-color: #38658b;
+    background-image: linear-gradient(to bottom, #7aafda, #497fae 48%, #2e567c 50%, #254563);
+    border-color: #a4d3f0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65),
+                0 1px 2px rgba(0, 0, 0, 0.45);
+    color: #ffffff;
+}
+
+menu menuitem:disabled {
+    color: #9baaBD;
+    text-shadow: none;
+}
+
+menu menuitem arrow {
+    color: #cde7fa;
+}
+
+menu separator {
+    min-height: 1px;
+    margin: 3px 6px;
+    background-color: rgba(167, 205, 235, 0.42);
+}
+
+/* Etichette delle icone del desktop leggibili sullo sfondo stellare. */
+XfdesktopIconView.view .label {
+    color: #f0f7ff;
+    text-shadow: 0 1px 2px #081727, 0 0 4px #081727;
+}
+XfdesktopIconView.view:active {
+    background: rgba(57, 105, 149, 0.62);
+    border-radius: 6px;
+}
+XfdesktopIconView .rubberband {
+    background-color: rgba(81, 151, 210, 0.22);
+    border: 1px solid #a2d4f4;
+    border-radius: 4px;
+}
+
+/* Lo stesso ciclo celeste-blu del terminale NetSkyDiver (24 secondi). */
+@keyframes glass-panel-color {
+    from {
+        background-image: linear-gradient(to bottom,
+        rgba(126, 196, 206, 0.88) 0%,
+        rgba(55, 113, 123, 0.91) 12%,
+        rgba(37, 84, 93, 0.89) 48%,
+        rgba(17, 51, 57, 0.94) 50%,
+        rgba(11, 36, 40, 0.96) 100%);
+        border-color: rgba(148, 214, 224, 0.85);
+    }
+    to {
+        background-image: linear-gradient(to bottom,
+        rgba(126, 145, 206, 0.88) 0%,
+        rgba(55, 70, 123, 0.91) 12%,
+        rgba(37, 49, 93, 0.89) 48%,
+        rgba(17, 25, 57, 0.94) 50%,
+        rgba(11, 17, 40, 0.96) 100%);
+        border-color: rgba(148, 166, 224, 0.85);
+    }
+}
+@keyframes glass-menu-color {
+    from {
+        background-image: linear-gradient(to bottom,
+        rgba(88, 159, 170, 0.94) 0%,
+        rgba(33, 80, 88, 0.92) 12%,
+        rgba(20, 56, 62, 0.94) 55%,
+        rgba(11, 39, 44, 0.97) 100%);
+        border-color: rgba(138, 193, 202, 1.00);
+    }
+    to {
+        background-image: linear-gradient(to bottom,
+        rgba(88, 106, 170, 0.94) 0%,
+        rgba(33, 45, 88, 0.92) 12%,
+        rgba(20, 29, 62, 0.94) 55%,
+        rgba(11, 18, 44, 0.97) 100%);
+        border-color: rgba(138, 153, 202, 1.00);
+    }
+}

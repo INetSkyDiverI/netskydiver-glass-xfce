@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=NetSkyDiver Glass XFCE
+Comment=Smoked blue glass panels and menus for XFCE
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=NetSkyDiver-Glass-XFCE
+IconTheme=NetSkyDiver-Glass-XFCE
+MetacityTheme=Default

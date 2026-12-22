@@ -1,0 +1,13 @@
+pkgname=netskydiver-glass-xfce
+pkgver=1.1.0
+pkgrel=1
+pkgdesc='NetSkyDiver Glass XFCE theme with icons, wallpapers and portable panel layout'
+arch=('any')
+license=('MIT' 'OFL-1.1')
+depends=('python' 'python-gobject' 'python-pillow' 'xfconf' 'xfce4-panel' 'xfce4-settings' 'xfdesktop' 'gtk3' 'fontconfig' 'adwaita-icon-theme')
+optdepends=('breeze-icons: additional fallback icons' 'xfce4-pulseaudio-plugin: volume control' 'xfce4-power-manager: power indicator' 'xfce4-notifyd: notifications')
+source=("$pkgname-$pkgver.tar.gz")
+sha256sums=('SKIP')
+package() {
+  bash "$srcdir/$pkgname-$pkgver/packaging/stage.sh" "$pkgdir"
+}
