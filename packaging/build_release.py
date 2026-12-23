@@ -13,7 +13,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / 'release'
 NAME = 'netskydiver-glass-xfce'
-VERSION = '1.1.0'
+VERSION = '1.1.1'
 DESCRIPTION = 'NetSkyDiver Glass XFCE theme with icons, wallpapers and panel layout'
 ARCH_DEPS = ['python', 'python-gobject', 'python-pillow', 'xfconf', 'xfce4-panel', 'xfce4-settings', 'xfdesktop', 'gtk3', 'fontconfig', 'adwaita-icon-theme']
 DEB_DEPS = 'python3, python3-gi, python3-pil, gir1.2-gtk-3.0, gtk-update-icon-cache, xfconf, xfce4-panel, xfce4-settings, xfdesktop4, libgtk-3-0, fontconfig, adwaita-icon-theme'

@@ -1,3 +1,13 @@
+# NetSkyDiver Glass XFCE v1.1.1
+
+## What's new in v1.1.1
+
+- Rendering icone parallelo con ThreadPoolExecutor: fino a 4× più veloce su CPU multi-core.
+- Ridotto uso di CPU e memoria durante la generazione icone (LUT shadow precalcolata, BILINEAR per dimensioni ≤32px, cleanup esplicito immagini intermedie).
+- Scrittura manifest in batch: un solo I/O su disco invece di uno per ogni applicazione.
+
+---
+
 # NetSkyDiver Glass XFCE v1.1.0
 
 **Author / Autore: NetSkyDiver**
