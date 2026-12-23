@@ -7,6 +7,8 @@ import os
 import re
 import subprocess
 import base64
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import gi
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk,Gio,GdkPixbuf
@@ -19,11 +21,16 @@ STATE = Path(os.environ.get('XDG_STATE_HOME') or Path.home()/'.local/state') / '
 root = DATA / 'icons' / OVERLAY
 local = DATA / 'applications'
 manifest = STATE / 'menu-overrides.json'
-sizes = [16,22,24,32,48,64,96,128,256]
+sizes_hq = [256, 128, 96, 64, 48]
+sizes_lq = [32, 24, 22, 16]
+sizes = sizes_hq + sizes_lq
 source = Gtk.IconTheme.new(); source.set_custom_theme('breeze-dark')
 fallback = Gtk.IconTheme.new(); fallback.set_custom_theme('Adwaita')
 base_theme = Gtk.IconTheme.new(); base_theme.set_custom_theme(NAME)
 created = set()
+_gtk_lock = threading.Lock()
+_created_lock = threading.Lock()
+SHADOW_LUT = [round(p * 0.7) for p in range(256)]
 
 def gradient(stops):
     row=Image.new('RGBA',(1,256))
@@ -47,36 +54,54 @@ plate=glass_plate()
 def render(name, path=None):
     if not name or Path(name).name != name:
         return False
-    original = base_theme.lookup_icon(name, 256, 0)
-    if original and original.get_filename() and f'/{NAME}/' in original.get_filename():
-        return True
-    if (root / '256x256/apps' / f'{name}.png').exists():
-        return True
-    if not path:
-        info=source.lookup_icon(name,192,Gtk.IconLookupFlags.FORCE_SIZE)
-        if not info: info=fallback.lookup_icon(name,192,Gtk.IconLookupFlags.FORCE_SIZE)
-        if not info: return False
-        path=info.get_filename()
-    if not path or not Path(path).exists(): return False
+    with _gtk_lock:
+        original = base_theme.lookup_icon(name, 256, 0)
+        if original and original.get_filename() and f'/{NAME}/' in original.get_filename():
+            return True
+        if (root / '256x256/apps' / f'{name}.png').exists():
+            return True
+        if not path:
+            info = source.lookup_icon(name, 192, Gtk.IconLookupFlags.FORCE_SIZE)
+            if not info:
+                info = fallback.lookup_icon(name, 192, Gtk.IconLookupFlags.FORCE_SIZE)
+            if not info:
+                return False
+            path = info.get_filename()
+    if not path or not Path(path).exists():
+        return False
     try:
-        if str(path).lower().endswith(('.svg','.xpm')):
-            pix=GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path),192,192,True)
-            icon=Image.frombytes('RGBA' if pix.get_has_alpha() else 'RGB',(pix.get_width(),pix.get_height()),pix.get_pixels(),'raw','RGBA' if pix.get_has_alpha() else 'RGB',pix.get_rowstride()).convert('RGBA')
+        if str(path).lower().endswith(('.svg', '.xpm')):
+            with _gtk_lock:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 192, 192, True)
+                mode = 'RGBA' if pix.get_has_alpha() else 'RGB'
+                icon = Image.frombytes(mode, (pix.get_width(), pix.get_height()), pix.get_pixels(), 'raw', mode, pix.get_rowstride()).convert('RGBA')
         else:
-            icon=Image.open(path).convert('RGBA')
-        bbox=icon.getbbox()
-        if not bbox: return False
-        icon=icon.crop(bbox)
-        ratio=164/max(icon.size); icon=icon.resize(tuple(max(1,round(n*ratio)) for n in icon.size),Image.Resampling.LANCZOS)
-        x=(256-icon.width)//2; y=(256-icon.height)//2
-        mask=Image.new('L',(256,256)); mask.paste(icon.getchannel('A'),(x,y+5))
-        shadow=Image.new('RGBA',(256,256),(0,0,0,0)); shadow.putalpha(mask.filter(ImageFilter.GaussianBlur(4)).point(lambda p: round(p*.7)))
-        result=Image.alpha_composite(plate,shadow); result.alpha_composite(icon,(x,y))
-        for size in sizes:
-            result.resize((size,size),Image.Resampling.LANCZOS).save(root/f'{size}x{size}'/'apps'/f'{name}.png')
-        created.add(name); return True
+            icon = Image.open(path).convert('RGBA')
+        bbox = icon.getbbox()
+        if not bbox:
+            return False
+        icon = icon.crop(bbox)
+        ratio = 164 / max(icon.size)
+        icon = icon.resize(tuple(max(1, round(n*ratio)) for n in icon.size), Image.Resampling.LANCZOS)
+        x = (256 - icon.width) // 2
+        y = (256 - icon.height) // 2
+        mask = Image.new('L', (256, 256))
+        mask.paste(icon.getchannel('A'), (x, y+5))
+        shadow = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
+        shadow.putalpha(mask.filter(ImageFilter.GaussianBlur(4)).point(SHADOW_LUT))
+        result = Image.alpha_composite(plate, shadow)
+        result.alpha_composite(icon, (x, y))
+        for size in sizes_hq:
+            result.resize((size, size), Image.Resampling.LANCZOS).save(root / f'{size}x{size}/apps/{name}.png')
+        for size in sizes_lq:
+            result.resize((size, size), Image.Resampling.BILINEAR).save(root / f'{size}x{size}/apps/{name}.png')
+        del icon, mask, shadow, result
+        with _created_lock:
+            created.add(name)
+        return True
     except Exception as e:
-        print('ERROR',name,str(e)); return False
+        print('ERROR', name, str(e))
+        return False
 
 
 def encode(data):
@@ -111,6 +136,10 @@ def restore_overrides():
         manifest.unlink()
 
 
+def _icon_available(name):
+    return (root / '256x256/apps' / f'{name}.png').exists()
+
+
 def generate():
     root.mkdir(parents=True, exist_ok=True)
     dirs = [f'{size}x{size}/apps' for size in sizes]
@@ -120,21 +149,35 @@ def generate():
         (root / directory).mkdir(parents=True, exist_ok=True)
         sections.extend(['', f'[{directory}]', f'Size={size}', 'Context=Applications', 'Type=Fixed'])
     (root / 'index.theme').write_text('\n'.join(sections) + '\n')
+
+    render_tasks = []
+
     for directory in (os.environ.get('XDG_DATA_DIRS') or '/usr/local/share:/usr/share').split(':'):
         for entry in (Path(directory) / 'desktop-directories').glob('*.directory'):
             match = re.search(r'^Icon=(.+)$', entry.read_text(), re.M)
             if match:
                 icon_name = match[1]
-                if Path(icon_name).suffix.lower() in ('.png', '.svg', '.xpm'):
-                    render(Path(icon_name).stem)
-                else:
-                    render(icon_name)
-    for name in ['system-log-out','system-shutdown','system-lock-screen','preferences-system',
-                 'application-exit','xfce4-settings-manager','org.xfce.settings.manager',
-                 'system-run','help-browser','applications-other','application-x-executable']:
-        render(name)
+                stem = Path(icon_name).stem if Path(icon_name).suffix.lower() in ('.png', '.svg', '.xpm') else icon_name
+                render_tasks.append((stem, None))
+
+    for name in ['system-log-out', 'system-shutdown', 'system-lock-screen', 'preferences-system',
+                 'application-exit', 'xfce4-settings-manager', 'org.xfce.settings.manager',
+                 'system-run', 'help-browser', 'applications-other', 'application-x-executable']:
+        render_tasks.append((name, None))
+
     entries = json.loads(manifest.read_text()) if manifest.exists() else {}
     local.mkdir(parents=True, exist_ok=True)
+
+    # Resolve generic fallback icon path (Gtk: main thread only)
+    with _gtk_lock:
+        _gen = source.lookup_icon('application-x-executable', 192, 0) or \
+               fallback.lookup_icon('application-x-executable', 192, 0)
+        generic_path = _gen.get_filename() if _gen else None
+
+    # Collect app tasks (Gio/Gtk calls: main thread only)
+    # app_tasks entries: ('path', app_id, app_filename, icon_name)
+    #                 or ('themed', app_id, app_filename, [icon_names])
+    app_tasks = []
     for app in Gio.AppInfo.get_all():
         if not app.should_show() or not app.get_filename():
             continue
@@ -149,29 +192,58 @@ def generate():
                 name = 'netsky-glass-android-studio'
             if not raw:
                 name = 'application-x-executable'
-            if not render(name, raw or None):
-                continue
-            target = local / app_id
-            original = Path(app.get_filename()).read_text()
-            if re.search(r'^Icon=.*$', original, re.M):
-                new = re.sub(r'^Icon=.*$', f'Icon={name}', original, count=1, flags=re.M)
-            else:
-                new = original.replace('[Desktop Entry]', '[Desktop Entry]\nIcon=' + name, 1)
-            if new == original:
-                continue
-            entries[app_id] = {'original': encode(target.read_bytes()) if target.exists() else None,
-                               'generated': encode(new.encode())}
-            write_manifest(entries)
-            target.write_text(new)
+            render_tasks.append((name, raw or None))
+            app_tasks.append(('path', app_id, app.get_filename(), name))
         else:
-            names = icon.get_names() if isinstance(icon,Gio.ThemedIcon) else [raw]
-            if not any(render(name) for name in names):
-                # Give applications with missing icon assets a glass fallback.
-                generic = source.lookup_icon('application-x-executable', 192, 0)
-                if not generic:
-                    generic = fallback.lookup_icon('application-x-executable', 192, 0)
-                if generic:
-                    render(names[0], generic.get_filename())
+            names = icon.get_names() if isinstance(icon, Gio.ThemedIcon) else [raw]
+            for n in names:
+                render_tasks.append((n, None))
+            app_tasks.append(('themed', app.get_id(), app.get_filename(), names))
+
+    # Render all icons in parallel (PIL runs concurrently; Gtk calls are locked inside render())
+    max_workers = min(8, os.cpu_count() or 4)
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futures = {pool.submit(render, name, path): (name, path) for name, path in render_tasks}
+        for future in as_completed(futures):
+            try:
+                future.result()
+            except Exception as e:
+                name, _ = futures[future]
+                print('ERROR', name, str(e))
+
+    # Apply fallback for themed icons that resolved to nothing (Gtk: sequential)
+    for task in app_tasks:
+        if task[0] == 'themed':
+            _, _app_id, _app_filename, names = task
+            if generic_path and not any(_icon_available(n) for n in names):
+                render(names[0], generic_path)
+
+    # Write desktop entries for path-icon apps that got a new icon (batch, then one manifest write)
+    new_entries = {}
+    for task in app_tasks:
+        if task[0] != 'path':
+            continue
+        _, app_id, app_filename, name = task
+        if not _icon_available(name):
+            continue
+        target = local / app_id
+        original_text = Path(app_filename).read_text()
+        if re.search(r'^Icon=.*$', original_text, re.M):
+            new_text = re.sub(r'^Icon=.*$', f'Icon={name}', original_text, count=1, flags=re.M)
+        else:
+            new_text = original_text.replace('[Desktop Entry]', '[Desktop Entry]\nIcon=' + name, 1)
+        if new_text == original_text:
+            continue
+        new_entries[app_id] = {
+            'original': encode(target.read_bytes()) if target.exists() else None,
+            'generated': encode(new_text.encode()),
+        }
+        target.write_text(new_text)
+
+    if new_entries:
+        entries.update(new_entries)
+        write_manifest(entries)
+
     subprocess.run(['gtk-update-icon-cache', '-f', str(root)], check=True)
     print(f'Generated {len(created)} glass icons.')
 
